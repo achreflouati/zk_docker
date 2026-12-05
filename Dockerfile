@@ -23,11 +23,20 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
     && npm install -g yarn \
     && rm -rf /var/lib/apt/lists/*
 
-# ── wkhtmltopdf ───────────────────────────────────────────────────────────────
-RUN curl -sSL https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb \
-    -o /tmp/wkhtmltox.deb \
-    && dpkg -i /tmp/wkhtmltox.deb || apt-get install -f -y \
-    && rm /tmp/wkhtmltox.deb
+# ── wkhtmltopdf (PDF des états) + polices arabes ─────────────────────────────
+# Ancienne version : « dpkg -i || apt-get install -f » sans apt-get update → les
+# dépendances n'étaient pas installées et wkhtmltopdf manquait dans l'image
+# (rapports PDF journalier/mensuel impossibles). apt installe le .deb avec ses
+# dépendances, et la build échoue si wkhtmltopdf ne démarre pas.
+RUN curl -fsSL https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb \
+       -o /tmp/wkhtmltox.deb \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends /tmp/wkhtmltox.deb \
+       fonts-dejavu-core fonts-noto-core fonts-hosny-amiri \
+    && fc-cache -f \
+    && wkhtmltopdf --version \
+    && rm -f /tmp/wkhtmltox.deb \
+    && rm -rf /var/lib/apt/lists/*
 
 # ── Utilisateur frappe ────────────────────────────────────────────────────────
 RUN useradd -m -s /bin/bash frappe \
